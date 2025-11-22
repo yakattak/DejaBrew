@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>☕ Bean Log - PWA</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#4A2C2A"/>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+
+    <style>
+        :root {
+            --coffee-dark: #4A2C2A;
+            --coffee-light: #F5EFE6;
+            --accent-gold: #D4A767;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--coffee-light);
+            color: var(--coffee-dark);
+            min-height: 100vh;
+        }
+        .bg-coffee-dark { background-color: var(--coffee-dark); }
+        .text-accent-gold { color: var(--accent-gold); }
+        .border-accent-gold { border-color: var(--accent-gold); }
+        .shadow-coffee { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1); }
+        .star-rating input { display: none; }
+        .star-rating label {
+            font-size: 2rem;
+            color: #ddd;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .star-rating label.selected { color: var(--accent-gold); }
+        .star-rating input:checked ~ label,
+        .star-rating input:hover ~ label,
+        .star-rating label:hover ~ label,
+        .star-rating label:hover { color: var(--accent-gold); }
+        /* Style the selected star and all preceding stars */
+        .star-rating input:checked + label,
+        .star-rating input:checked ~ label:hover,
+        .star-rating label:hover ~ input:checked ~ label { color: var(--accent-gold); }
+        
+        .nav-btn { @apply px-2 py-2 rounded-lg font-medium text-xs md:text-sm transition-colors duration-200 flex-1 text-center whitespace-nowrap; }
+        .nav-btn.active { background-color: var(--coffee-dark); color: white; box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.2); }
+        .nav-btn:not(.active) { @apply text-coffee-dark hover:bg-gray-200; }
+        
+        .modal-backdrop { background-color: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
+        .clickable-detail { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; transition: color 0.1s; }
+        .clickable-detail:hover { color: var(--accent-gold); }
+        
+        .brew-toggle-btn { @apply px-4 py-2 text-sm font-medium rounded-full transition-colors; }
+        .brew-toggle-btn.active { @apply bg-coffee-dark text-white shadow-md; }
+        .brew-toggle-btn:not(.active) { @apply bg-gray-200 text-coffee-dark hover:bg-gray-300; }
+        
+        .view-header { @apply text-2xl font-semibold mb-6 border-b pb-2 text-coffee-dark flex justify-between items-center; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="app" class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <header class="mb-4 flex justify-between items-center relative">
+            <div class="flex items-center gap-3">
+                <h1 class="text-3xl md:text-4xl font-bold text-coffee-dark">☕ Bean Log</h1>
+                <p class="text-sm text-gray-600">Track your favorite brews.</p>
+            </div>
+            <!-- User Control -->
+            <div id="user-control-container" class="relative flex items-center gap-2">
+                
+                <!-- Prominent Rate Button (Always Visible) -->
+                <button id="header-rate-btn" class="bg-accent-gold text-coffee-dark text-sm font-bold px-3 py-2 rounded-lg shadow-md hover:bg-opacity-90 transition flex items-center gap-1">
+                    <span class="text-lg leading-none">+</span> <span class="hidden md:inline">Log Coffee</span>
+                </button>
+
+                <!-- Auth Buttons -->
+                <button id="login-button" class="bg-coffee-dark text-white text-sm font-medium px-4 py-2 rounded-lg shadow-md hover:bg-opacity-90 transition hidden">Login</button>
+                
+                <div id="user-profile-menu" class="hidden relative">
+                    <button id="user-display-name" class="flex items-center space-x-2 bg-white text-coffee-dark px-3 py-2 rounded-lg shadow-md hover:bg-gray-100 transition border border-gray-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-accent-gold"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        <span id="user-name-display" class="font-semibold text-sm hidden md:inline">User</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div id="dropdown-menu" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl py-1 z-50 hidden border border-gray-200">
+                        <div class="px-4 py-2 text-xs text-gray-500 border-b md:hidden" id="mobile-username-label">User</div>
+                        <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" id="menu-profile-settings">Profile & Settings</a>
+                        <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" id="menu-switch-user-prompt">Switch User</a>
+                        <div class="border-t my-1"></div>
+                        <a href="#" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50" id="menu-logout">Log Out</a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Nav (Reordered) -->
+        <nav id="main-nav" class="flex justify-between md:justify-center space-x-1 md:space-x-4 mb-8 p-2 rounded-xl bg-white shadow-md overflow-x-auto">
+            <button id="nav-recent" class="nav-btn" data-view="recent-view">Recent</button>
+            <button id="nav-search" class="nav-btn" data-view="search-view">Search</button>
+            <button id="nav-history" class="nav-btn" data-view="history-view">History</button>
+            <button id="nav-following" class="nav-btn" data-view="following-view">Following</button>
+        </nav>
+        
+        <div id="message-box" class="fixed top-0 left-1/2 transform -translate-x-1/2 mt-4 p-3 rounded-lg text-center shadow-lg transition-opacity duration-300 hidden z-50"></div>
+
+        <!-- Content Views -->
+        <div id="content-area" class="space-y-8">
+            
+            <!-- Recently Rated (Public) -->
+            <div id="recent-view" class="view hidden">
+                <div class="view-header">
+                    <h2 class="text-2xl font-semibold text-coffee-dark">Community Feed</h2>
+                    <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">Top 10 Recent</span>
+                </div>
+                <div id="coffee-list-recent" class="space-y-4">
+                    <p id="loading-message-recent" class="text-gray-500 text-center p-4">Loading recent community logs...</p>
+                </div>
+            </div>
+
+            <!-- Rate Coffee (Form) -->
+            <div id="rate-view" class="view hidden">
+                <div class="view-header"><h2 class="text-2xl font-semibold text-coffee-dark">Log a New Coffee</h2></div>
+                <div class="mb-6 flex justify-center space-x-4">
+                    <button id="toggle-home" class="brew-toggle-btn active" data-mode="home">🏠 Home Brew</button>
+                    <button id="toggle-shop" class="brew-toggle-btn" data-mode="shop">☕ Coffee Shop</button>
+                </div>
+                
+                <form id="coffee-log-form" class="bg-white p-6 rounded-xl shadow-coffee space-y-4">
+                    
+                    <!-- Autocomplete Datalists -->
+                    <datalist id="suggestions-coffee"></datalist>
+                    <datalist id="suggestions-roaster"></datalist>
+                    <datalist id="suggestions-shop"></datalist>
+
+                    <div id="shop-fields" class="hidden space-y-4">
+                        <label class="block"><span class="text-gray-700 font-medium">Coffee Shop Name *</span>
+                            <!-- Added list attribute -->
+                            <input type="text" id="shopName" list="suggestions-shop" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border" autocomplete="off">
+                        </label>
+                         <!-- Shop Location -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <label class="block"><span class="text-gray-700 font-medium">City</span><input type="text" id="shopCity" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border" placeholder="e.g. Seattle"></label>
+                            <label class="block"><span class="text-gray-700 font-medium">State</span><input type="text" id="shopState" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border" placeholder="e.g. WA"></label>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <label class="block"><span class="text-gray-700 font-medium">Coffee Name / Origin *</span>
+                            <!-- Added list attribute -->
+                            <input type="text" id="coffeeName" list="suggestions-coffee" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border" required autocomplete="off">
+                        </label>
+                        <label class="block"><span class="text-gray-700 font-medium">Roaster</span>
+                            <!-- Added list attribute -->
+                            <input type="text" id="roaster" list="suggestions-roaster" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border" placeholder="Optional for Shop" autocomplete="off">
+                        </label>
+                         <!-- Roaster Location -->
+                         <div id="roaster-location-fields" class="grid grid-cols-2 gap-2 col-span-1 md:col-span-1">
+                            <input type="text" id="roasterCity" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border text-sm" placeholder="Roaster City">
+                            <input type="text" id="roasterState" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border text-sm" placeholder="State">
+                         </div>
+
+                        <label class="block md:col-span-2"><span class="text-gray-700 font-medium">Brew/Drink Method *</span>
+                            <select id="brewMethod" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border" required>
+                                <option value="" disabled selected>Select a method</option>
+                                <option value="Pour Over">Pour Over</option><option value="French Press">French Press</option><option value="Espresso">Espresso</option><option value="AeroPress">AeroPress</option><option value="Drip Machine">Drip Machine</option><option value="Latte">Latte</option><option value="Cappuccino">Cappuccino</option><option value="Flat White">Flat White</option><option value="Americano">Americano</option><option value="Cold Brew">Cold Brew</option>
+                            </select>
+                        </label>
+                        <label id="milk-option-label" class="block"><span class="text-gray-700 font-medium">Milk Option</span>
+                            <select id="milkOption" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border">
+                                <option value="None">None</option><option value="Whole Milk">Whole Milk</option><option value="Skim Milk">Skim Milk</option><option value="Oat Milk">Oat Milk</option><option value="Almond Milk">Almond Milk</option><option value="Soy Milk">Soy Milk</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div id="home-brew-fields" class="space-y-4 pt-4 border-t">
+                        <h3 class="text-lg font-semibold text-coffee-dark">Detailed Brew Parameters</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                            <label class="block"><span class="text-gray-700 font-medium">Grind Size</span><input type="text" id="grindSize" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border" placeholder="e.g. Medium"></label>
+                            <label class="block"><span class="text-gray-700 font-medium">Water Temp (°C)</span><input type="number" id="waterTemp" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border" placeholder="e.g. 94"></label>
+                            <label class="block"><span class="text-gray-700 font-medium">Coffee Dose (g)</span><input type="number" id="coffeeDose" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border" placeholder="e.g. 20"></label>
+                            <label class="block"><span class="text-gray-700 font-medium">Water Volume (ml)</span><input type="number" id="waterVolume" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border" placeholder="e.g. 300"></label>
+                            <label class="block"><span class="text-gray-700 font-medium">Brew Time (s)</span><input type="number" id="brewTime" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border" placeholder="e.g. 180"></label>
+                        </div>
+                    </div>
+                    <div class="pt-4 border-t">
+                        <span class="text-gray-700 font-medium block mb-2">Rating *</span>
+                        <div class="star-rating flex flex-row-reverse justify-end">
+                            <input type="radio" id="star5" name="rating" value="5" required><label for="star5">★</label>
+                            <input type="radio" id="star4" name="rating" value="4"><label for="star4">★</label>
+                            <input type="radio" id="star3" name="rating" value="3"><label for="star3">★</label>
+                            <input type="radio" id="star2" name="rating" value="2"><label for="star2">★</label>
+                            <input type="radio" id="star1" name="rating" value="1"><label for="star1">★</label>
+                        </div>
+                    </div>
+                    <label class="block"><span class="text-gray-700 font-medium">Tasting Notes</span><textarea id="tastingNotes" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 border"></textarea></label>
+                    <button type="submit" class="w-full bg-accent-gold text-coffee-dark font-bold py-3 rounded-lg shadow-md hover:bg-opacity-80 transition disabled:opacity-50" id="submit-button">Log Coffee</button>
+                </form>
+            </div>
+
+            <!-- Search (Public Community) -->
+            <div id="search-view" class="view hidden">
+                <div class="view-header"><h2 class="text-2xl font-semibold text-coffee-dark">Community Search</h2></div>
+                <div class="bg-white p-6 rounded-xl shadow-coffee space-y-4">
+                    
+                    <!-- Search Bar Group -->
+                    <div class="flex flex-col md:flex-row gap-2">
+                        <select id="community-search-category" class="p-3 border rounded-md bg-gray-50 font-medium text-gray-700 md:w-1/4 cursor-pointer">
+                            <option value="coffeeName">Coffee Name</option>
+                            <option value="roaster">Roaster</option>
+                            <option value="shopName">Coffee Shop</option>
+                            <option value="userName">User</option>
+                        </select>
+                        <input type="text" id="community-search-keyword" placeholder="Search term..." class="flex-grow p-3 border rounded-md bg-gray-50 border">
+                    </div>
+                    
+                    <!-- Location Filters (Hidden by default) -->
+                    <div id="community-search-location" class="grid grid-cols-2 gap-4 hidden">
+                        <input type="text" id="community-search-city" placeholder="City (Optional)" class="p-2 border rounded-md bg-gray-50 text-sm">
+                        <input type="text" id="community-search-state" placeholder="State (Optional)" class="p-2 border rounded-md bg-gray-50 text-sm">
+                    </div>
+                    
+                    <!-- Filter Row -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <select id="community-search-brew-type" class="p-2 border rounded-md bg-gray-50 text-sm">
+                            <option value="">All Brew Methods</option>
+                            <!-- Populated dynamically -->
+                        </select>
+                        <select id="community-search-rating" class="p-2 border rounded-md bg-gray-50 text-sm">
+                            <option value="">All Ratings</option>
+                            <option value="5">5 Stars</option>
+                            <option value="4">4 Stars</option>
+                            <option value="3">3 Stars</option>
+                            <option value="2">2 Stars</option>
+                            <option value="1">1 Star</option>
+                        </select>
+                    </div>
+                    
+                    <button id="community-search-btn" class="bg-coffee-dark text-white font-bold py-3 px-4 rounded-lg hover:bg-opacity-90 transition w-full shadow-md mt-2">
+                        Search Community
+                    </button>
+                </div>
+                <div id="coffee-list-search" class="space-y-4 mt-6"><p class="text-gray-500 text-center p-4">Enter criteria above to search the community database.</p></div>
+            </div>
+
+            <!-- My History (Private) -->
+            <div id="history-view" class="view hidden">
+                <div class="view-header"><h2 class="text-2xl font-semibold text-coffee-dark">My Personal History</h2></div>
+                
+                <!-- History Filters -->
+                <div class="bg-white p-4 rounded-xl shadow-sm mb-6 space-y-3">
+                    <p class="text-sm font-bold text-gray-500 uppercase">Filter History</p>
+                    <input type="text" id="history-filter-keyword" placeholder="Filter by Name, Roaster, Shop..." class="w-full p-2 border rounded text-sm">
+                    <div class="grid grid-cols-2 gap-4">
+                        <select id="history-filter-method" class="w-full p-2 border rounded text-sm">
+                            <option value="">All Methods</option>
+                            <option value="Pour Over">Pour Over</option><option value="French Press">French Press</option><option value="Espresso">Espresso</option><option value="Drip Machine">Drip</option><option value="Latte">Latte</option><option value="Cappuccino">Cappuccino</option>
+                        </select>
+                        <select id="history-filter-rating" class="w-full p-2 border rounded text-sm">
+                            <option value="">All Ratings</option><option value="5">5 Stars</option><option value="4">4+ Stars</option><option value="3">3+ Stars</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="coffee-list-history" class="space-y-4"><p id="loading-message-history" class="text-gray-500 text-center p-4">Loading your private coffee logs...</p></div>
+            </div>
+            
+            <!-- Following Feed -->
+            <div id="following-view" class="view hidden">
+                <div class="view-header">
+                    <h2 class="text-2xl font-semibold text-coffee-dark">Following Feed</h2>
+                    <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">Latest 20</span>
+                </div>
+                <div id="coffee-list-following" class="space-y-4">
+                    <p id="loading-message-following" class="text-gray-500 text-center p-4">Sign in to see updates from users you follow.</p>
+                </div>
+            </div>
+            
+            <!-- Profile View (Full Page) -->
+            <div id="profile-view" class="view hidden">
+                <div class="mb-4"><button class="back-btn text-sm text-coffee-dark font-medium hover:text-accent-gold flex items-center">← Back to Feed</button></div>
+                <div id="profile-view-content"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- User Modal -->
+    <div id="user-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden modal-backdrop">
+        <div class="bg-white p-6 md:p-8 rounded-xl shadow-2xl w-full max-w-md">
+            <h3 class="text-2xl font-bold mb-4 text-coffee-dark border-b pb-2">User Profiles</h3>
+            <div id="profile-selection">
+                <p class="mb-4 text-gray-700">Select a profile:</p>
+                <div id="existing-users-list" class="space-y-2 max-h-48 overflow-y-auto mb-4 border p-2 rounded-lg bg-gray-50"></div>
+                <button id="create-new-profile-btn" class="w-full bg-coffee-dark text-white py-3 rounded-lg font-semibold hover:bg-opacity-90">+ Create New Profile</button>
+            </div>
+            <div id="profile-creation" class="hidden">
+                <p class="mb-4 text-gray-700">Enter username:</p>
+                <input type="text" id="new-username-input" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 mb-4 border" placeholder="Username">
+                <button id="save-new-profile-btn" class="w-full bg-accent-gold text-coffee-dark py-3 rounded-lg font-semibold hover:bg-opacity-90 transition disabled:opacity-50" disabled>Start Tracking</button>
+                <button id="cancel-creation-btn" class="w-full mt-2 text-gray-500 hover:text-gray-700 text-sm">Cancel</button>
+            </div>
+            <button id="close-user-modal" class="absolute top-3 right-3 text-gray-400 hover:text-gray-600">✕</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, deleteDoc, onSnapshot, collection, query, where, getDocs, orderBy, limit, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        setLogLevel('Debug');
+        
+        // USER FIREBASE CONFIG
+        const firebaseConfig = {
+  apiKey: "AIzaSyCRBlLjAPVk8rzex_HsjBA9PZOPOHqrM9g",
+  authDomain: "coffee-tracker-a5b28.firebaseapp.com",
+  projectId: "coffee-tracker-a5b28",
+  storageBucket: "coffee-tracker-a5b28.firebasestorage.app",
+  messagingSenderId: "87174311708",
+  appId: "1:87174311708:web:f5fa7171eae11f428454d9",
+  measurementId: "G-H6TZGWEEPR"
+};        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        let app, db, auth;
+        // Reintroduced appId to fix ReferenceError
+        const appId = 'default-coffee-app'; 
+        
+        let currentProfileId = null; 
+        let currentUsername = null;
+        let currentBrewMode = 'home'; 
+        
+        let allPrivateLogs = []; 
+        let allPublicLogs = [];
+        let cachedPublicData = [];
+        let currentProfileViewLogs = [];
+        let followedUserIds = new Set(); 
+        
+        let unsubscribePrivate = null;
+        let unsubscribePublic = null;
+        let unsubscribeFollowing = null;
+
+        const COFFEE_LOGS_COLLECTION = 'coffee_logs';
+        const PUBLIC_COLLECTION_PATH = `/artifacts/default-coffee-app/public/data/${COFFEE_LOGS_COLLECTION}`;
+        const userSettingsKey = 'coffeeApp_userSettings';
+
+        // Helper functions
+        function showMessage(message, isSuccess) {
+            const box = document.getElementById('message-box');
+            box.textContent = message;
+            box.classList.remove('hidden', 'bg-red-500', 'bg-green-500');
+            box.classList.add(isSuccess ? 'bg-green-500' : 'bg-red-500', 'text-white');
+            box.style.opacity = '1';
+            setTimeout(() => { box.style.opacity = '0'; setTimeout(() => box.classList.add('hidden'), 300); }, 3000);
+        }
+
+        function getLocalUserStore() {
+            try { return JSON.parse(localStorage.getItem(userSettingsKey) || '{}'); } catch(e){ return {}; }
+        }
+        function saveLocalUserStore(store) {
+            localStorage.setItem(userSettingsKey, JSON.stringify(store));
+        }
+        function renderStars(rating) {
+            return '<span class="text-accent-gold">★</span>'.repeat(rating) + '<span class="text-gray-300">★</span>'.repeat(5 - rating);
+        }
+
+        // Initialization
+        async function initFirebase() {
+            if (!app) {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+            }
+            onAuthStateChanged(auth, (user) => {
+                if (!user) {
+                    signInAnonymously(auth).catch(e => console.error("Auth failed", e));
+                } else {
+                    setupPublicListener(); // Start listening to public feed immediately
+                    updateHeaderUI(false);
+                }
+            });
+        }
+
+        // --- Core Logic ---
+
+        function saveNewProfile() {
+            const username = document.getElementById('new-username-input').value.trim();
+            if (!username) return;
+            const userStore = getLocalUserStore();
+            if (Object.values(userStore).includes(username)) { showMessage("Name taken", false); return; }
+            
+            const newProfileId = crypto.randomUUID();
+            userStore[newProfileId] = username;
+            saveLocalUserStore(userStore);
+            
+            switchUserProfile(newProfileId, username);
+        }
+
+        function switchUserProfile(profileId, username) {
+            currentProfileId = profileId;
+            currentUsername = username;
+            updateHeaderUI(true);
+            document.getElementById('user-modal').classList.add('hidden');
+            loadFollowedUsers(); // Load following list for this profile
+            setupPrivateListener(); 
+            showMessage(`Switched to ${username}`, true);
+            
+            if(document.getElementById('rate-view').classList.contains('hidden') === false) {
+                // stay
+            } else {
+                switchView('recent-view');
+            }
+        }
+        
+        // Load "Following" list from Firestore
+        function loadFollowedUsers() {
+            if (!db || !currentProfileId) return;
+            const followingPath = `/artifacts/${appId}/users/${currentProfileId}/coffee_following`;
+            
+            if (unsubscribeFollowing) unsubscribeFollowing();
+            
+            unsubscribeFollowing = onSnapshot(collection(db, followingPath), (snapshot) => {
+                followedUserIds = new Set();
+                snapshot.forEach(doc => {
+                    followedUserIds.add(doc.id);
+                });
+                renderFollowingFeed(); 
+            });
+        }
+        
+        async function toggleFollow(targetUserId, targetUserName) {
+            if (!currentProfileId || !db) return;
+            
+            const followingRef = doc(db, `/artifacts/${appId}/users/${currentProfileId}/coffee_following`, targetUserId);
+            
+            try {
+                if (followedUserIds.has(targetUserId)) {
+                    await deleteDoc(followingRef);
+                    showMessage(`Unfollowed ${targetUserName}`, true);
+                } else {
+                    await setDoc(followingRef, { userName: targetUserName, timestamp: serverTimestamp() });
+                    showMessage(`Following ${targetUserName}`, true);
+                }
+            } catch (e) {
+                console.error("Error toggling follow:", e);
+                showMessage("Error updating follow status", false);
+            }
+        }
+
+        // Separate Listeners for Clarity
+        
+        function setupPublicListener() {
+            if (!db) return;
+            if (unsubscribePublic) unsubscribePublic();
+
+            const publicQuery = query(collection(db, PUBLIC_COLLECTION_PATH), orderBy("timestamp", "desc"), limit(500));
+            unsubscribePublic = onSnapshot(publicQuery, (snapshot) => {
+                cachedPublicData = [];
+                const uniqueCoffees = new Set();
+                const uniqueRoasters = new Set();
+                const uniqueShops = new Set();
+                const uniqueMethods = new Set(); 
+
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    cachedPublicData.push({ id: doc.id, ...data });
+                    
+                    if(data.coffeeName) uniqueCoffees.add(data.coffeeName);
+                    if(data.roaster && data.roaster !== 'Unknown') uniqueRoasters.add(data.roaster);
+                    if(data.shopName) uniqueShops.add(data.shopName);
+                    if(data.brewMethod) uniqueMethods.add(data.brewMethod);
+                });
+                
+                updateDatalist('suggestions-coffee', uniqueCoffees);
+                updateDatalist('suggestions-roaster', uniqueRoasters);
+                updateDatalist('suggestions-shop', uniqueShops);
+                
+                const methodSelect = document.getElementById('community-search-brew-type');
+                methodSelect.innerHTML = '<option value="">All Brew Methods</option>';
+                const staticMethods = ["Pour Over","French Press","Espresso","AeroPress","Drip Machine","Latte","Cappuccino","Flat White","Americano","Cold Brew"];
+                const allMethods = new Set([...staticMethods, ...uniqueMethods]);
+                Array.from(allMethods).sort().forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m;
+                    opt.textContent = m;
+                    methodSelect.appendChild(opt);
+                });
+
+                allPublicLogs = cachedPublicData.slice(0, 10); // Top 10 for Recent
+                renderCoffeeLogs(allPublicLogs, 'coffee-list-recent', true);
+                
+                if (!document.getElementById('following-view').classList.contains('hidden')) renderFollowingFeed();
+            });
+        }
+
+        function setupPrivateListener() {
+            if (!db || !currentProfileId) return;
+            if (unsubscribePrivate) unsubscribePrivate();
+
+            const privatePath = `/artifacts/${appId}/users/${currentProfileId}/${COFFEE_LOGS_COLLECTION}`;
+            const privateQuery = query(collection(db, privatePath), orderBy("timestamp", "desc"));
+            
+            unsubscribePrivate = onSnapshot(privateQuery, (snapshot) => {
+                allPrivateLogs = [];
+                snapshot.forEach(doc => allPrivateLogs.push({ id: doc.id, ...doc.data() }));
+                renderCoffeeLogs(allPrivateLogs, 'coffee-list-history', false);
+                if (!document.getElementById('history-view').classList.contains('hidden')) applyHistoryFilters();
+            });
+        }
+        
+        function renderFollowingFeed() {
+            if (followedUserIds.size === 0) {
+                document.getElementById('coffee-list-following').innerHTML = 
+                    '<div class="text-center py-8 text-gray-500"><p class="mb-2">You aren\'t following anyone yet.</p><p class="text-sm">Visit user profiles in the community feed to follow them!</p></div>';
+                return;
+            }
+            
+            const followingLogs = cachedPublicData
+                .filter(log => followedUserIds.has(log.userId))
+                .sort((a,b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0)) 
+                .slice(0, 20); 
+            
+            if (followingLogs.length === 0) {
+                 document.getElementById('coffee-list-following').innerHTML = 
+                    '<p class="text-center text-gray-500 py-8">No recent activity from users you follow.</p>';
+            } else {
+                renderCoffeeLogs(followingLogs, 'coffee-list-following', true);
+            }
+        }
+        
+        function updateDatalist(id, set) {
+            const el = document.getElementById(id);
+            if(!el) return;
+            el.innerHTML = '';
+            Array.from(set).sort().forEach(val => {
+                const opt = document.createElement('option');
+                opt.value = val;
+                el.appendChild(opt);
+            });
+        }
+
+        // --- Logging Logic ---
+
+        async function handleLogSubmission(e) {
+            e.preventDefault();
+            if (!currentProfileId) { showMessage("Please sign in first.", false); return; }
+
+            try {
+                const form = document.getElementById('coffee-log-form');
+                const data = {
+                    coffeeName: document.getElementById('coffeeName').value.trim(),
+                    roaster: document.getElementById('roaster').value.trim() || 'Unknown',
+                    brewMethod: document.getElementById('brewMethod').value,
+                    rating: parseInt(document.querySelector('input[name="rating"]:checked').value),
+                    tastingNotes: document.getElementById('tastingNotes').value.trim(),
+                    userName: currentUsername,
+                    userId: currentProfileId, 
+                    timestamp: serverTimestamp(),
+                    locationType: currentBrewMode
+                };
+                
+                if (currentBrewMode === 'home') {
+                    data.grindSize = document.getElementById('grindSize').value.trim();
+                    data.waterTemp = document.getElementById('waterTemp').value;
+                    data.coffeeDose = document.getElementById('coffeeDose').value;
+                    data.waterVolume = document.getElementById('waterVolume').value;
+                    data.brewTime = document.getElementById('brewTime').value;
+                    data.roasterCity = document.getElementById('roasterCity').value.trim();
+                    data.roasterState = document.getElementById('roasterState').value.trim();
+                } else {
+                    data.shopName = document.getElementById('shopName').value.trim();
+                    data.milkOption = document.getElementById('milkOption').value;
+                    data.shopCity = document.getElementById('shopCity').value.trim();
+                    data.shopState = document.getElementById('shopState').value.trim();
+                }
+
+                await addDoc(collection(db, `/artifacts/${appId}/users/${currentProfileId}/${COFFEE_LOGS_COLLECTION}`), data);
+                await addDoc(collection(db, PUBLIC_COLLECTION_PATH), data);
+
+                showMessage("Log saved!", true);
+                form.reset();
+                document.getElementById('star5').checked = true;
+                switchView('recent-view');
+            } catch (err) {
+                console.error(err);
+                showMessage("Error saving log. Check permissions.", false);
+            }
+        }
+
+        // --- Views & Rendering ---
+
+        function switchView(viewId) {
+            document.querySelectorAll('.view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(viewId).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.view === viewId) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+            if (viewId === 'search-view') {
+                // Reset community search results when switching to tab
+                document.getElementById('coffee-list-search').innerHTML = '<p class="text-gray-500 text-center p-4">Enter criteria above to search the community database.</p>';
+            }
+            if (viewId === 'following-view') {
+                if (!currentProfileId) {
+                    document.getElementById('coffee-list-following').innerHTML = '<p class="text-center text-red-500 p-4">Please login to see following feed.</p>';
+                } else {
+                    renderFollowingFeed();
+                }
+            }
+        }
+
+        function calculateGlobalAverage(coffeeName) {
+            const matches = cachedPublicData.filter(l => l.coffeeName === coffeeName);
+            if (!matches.length) return null;
+            const sum = matches.reduce((a, b) => a + b.rating, 0);
+            return (sum / matches.length).toFixed(1);
+        }
+
+        function renderLogCard(log, isPublic) {
+            const date = log.timestamp ? new Date(log.timestamp.seconds * 1000).toLocaleDateString() : '';
+            const avg = isPublic ? calculateGlobalAverage(log.coffeeName) : null;
+            const avgBadge = avg ? `<span class="ml-2 text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full font-bold">Avg: ${avg}★</span>` : '';
+            
+            const sourceName = log.locationType === 'shop' ? log.shopName : log.roaster;
+            const sourceType = log.locationType === 'shop' ? 'shop' : 'roaster';
+            
+            let locStr = '';
+            if (log.locationType === 'shop' && (log.shopCity || log.shopState)) {
+                locStr = ` (${[log.shopCity, log.shopState].filter(Boolean).join(', ')})`;
+            } else if (log.locationType === 'home' && (log.roasterCity || log.roasterState)) {
+                locStr = ` (${[log.roasterCity, log.roasterState].filter(Boolean).join(', ')})`;
+            }
+
+            return `
+            <div class="bg-white p-4 rounded-xl shadow-md border-l-4 ${log.rating>=4?'border-accent-gold':'border-gray-300'} mb-4 transition hover:shadow-lg">
+                <div class="flex justify-between items-start mb-3">
+                    <div class="flex-grow">
+                        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5">Coffee</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="clickable-detail font-bold text-xl text-coffee-dark" data-type="coffee" data-value="${log.coffeeName}">${log.coffeeName}</span>
+                            ${avgBadge}
+                        </div>
+                    </div>
+                    <div class="text-right flex-shrink-0 ml-2">
+                        <div class="text-lg leading-none mb-1">${renderStars(log.rating)}</div>
+                        <p class="text-xs text-gray-400">${date}</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-3">
+                    <div>
+                        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5">${log.locationType === 'shop' ? 'Coffee Shop' : 'Roaster'}</p>
+                        <span class="clickable-detail font-medium text-coffee-dark" data-type="${sourceType}" data-value="${sourceName}">${sourceName || 'Unknown'}</span>
+                        ${locStr ? `<span class="text-xs text-gray-500 block">${locStr}</span>` : ''}
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5">Brew Method</p>
+                        <p class="font-medium text-coffee-dark">${log.brewMethod}</p>
+                    </div>
+                </div>
+                ${log.tastingNotes ? `<div class="mb-3"><p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5">Tasting Notes</p><p class="text-sm italic text-gray-600">"${log.tastingNotes}"</p></div>` : ''}
+                ${isPublic ? `<div class="pt-3 border-t border-gray-100 flex items-center"><p class="text-xs font-bold text-gray-400 uppercase tracking-wider mr-2">Rated By</p><span class="clickable-detail font-semibold text-sm text-coffee-dark" data-type="user" data-value="${log.userName || 'Guest'}" data-uid="${log.userId}">${log.userName || 'Guest'}</span></div>` : ''}
+            </div>`;
+        }
+
+        function renderCoffeeLogs(logs, containerId, isPublic) {
+            const container = document.getElementById(containerId);
+            if(!logs.length) { container.innerHTML = '<p class="text-center text-gray-500 p-4">No logs found.</p>'; return; }
+            container.innerHTML = logs.map(l => renderLogCard(l, isPublic)).join('');
+            container.querySelectorAll('.clickable-detail').forEach(el => {
+                el.addEventListener('click', (e) => { 
+                    e.stopPropagation(); 
+                    // Add listener to dynamically created items
+                    // We pass e.target directly to helper
+                    window.handleDetailClick(e.target);
+                });
+            });
+        }
+        
+        // Helper function for attaching listeners
+        function attachDetailListeners(container) {
+            container.querySelectorAll('.clickable-detail').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    window.handleDetailClick(e.target);
+                });
+            });
+        }
+
+        // --- Profile Pages (Full Page) ---
+
+        function openProfilePage(type, value, targetUid) {
+            let logs = [];
+            // If opening a USER profile, we need their UID to handle "Following" logic
+            
+            if (type === 'user') logs = cachedPublicData.filter(l => l.userName === value);
+            else if (type === 'coffee') logs = cachedPublicData.filter(l => l.coffeeName === value);
+            else if (type === 'roaster') logs = cachedPublicData.filter(l => l.roaster === value);
+            else if (type === 'shop') logs = cachedPublicData.filter(l => l.shopName === value);
+            
+            currentProfileViewLogs = logs;
+            renderProfileContent(type, value, logs, targetUid);
+            switchView('profile-view');
+        }
+
+        function renderProfileContent(type, value, logs, targetUid) {
+            const container = document.getElementById('profile-view-content');
+            const count = logs.length;
+            const avg = count ? (logs.reduce((a,b)=>a+b.rating,0)/count).toFixed(1) : 0;
+            
+            let headerLoc = '';
+            if (type === 'roaster' || type === 'shop') {
+               const locLog = logs.find(l => (type === 'roaster' ? (l.roasterCity || l.roasterState) : (l.shopCity || l.shopState)));
+               if (locLog) {
+                   const city = type === 'roaster' ? locLog.roasterCity : locLog.shopCity;
+                   const state = type === 'roaster' ? locLog.roasterState : locLog.shopState;
+                   if (city || state) headerLoc = `<p class="text-sm text-gray-600 font-medium mt-1">📍 ${[city, state].filter(Boolean).join(', ')}</p>`;
+               }
+            }
+            
+            let followBtnHtml = '';
+            if (type === 'user' && targetUid && targetUid !== currentProfileId) {
+                const isFollowing = followedUserIds.has(targetUid);
+                followBtnHtml = `
+                    <button id="profile-follow-btn" class="ml-4 px-4 py-2 rounded-lg text-sm font-bold transition ${isFollowing ? 'bg-gray-200 text-gray-700' : 'bg-coffee-dark text-white'}" onclick="window.handleToggleFollow('${targetUid}', '${value}')">
+                        ${isFollowing ? 'Following' : 'Follow'}
+                    </button>
+                `;
+            }
+
+            const uniqueMethods = [...new Set(logs.map(l => l.brewMethod))].sort();
+            const methodOptions = uniqueMethods.map(m => `<option value="${m}">${m}</option>`).join('');
+
+            container.innerHTML = `
+                <div class="bg-white p-6 rounded-xl shadow mb-6 border-b-4 border-accent-gold">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">${type}</p>
+                            <div class="flex items-center">
+                                <h2 class="text-3xl font-bold text-coffee-dark">${value}</h2>
+                                ${followBtnHtml}
+                            </div>
+                            ${headerLoc}
+                        </div>
+                        <div class="text-right">
+                            <div class="text-3xl font-bold text-accent-gold">${avg} <span class="text-lg">★</span></div>
+                            <p class="text-sm text-gray-500">${count} Ratings</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-100 p-3 rounded-lg mb-4 grid grid-cols-2 gap-2">
+                    <select id="profile-filter-rating" class="p-2 rounded text-sm border">
+                        <option value="">All Ratings</option>
+                        <option value="5">5 Stars</option>
+                        <option value="4">4 Stars</option>
+                        <option value="3">3 Stars</option>
+                        <option value="2">2 Stars</option>
+                        <option value="1">1 Star</option>
+                    </select>
+                    <select id="profile-filter-method" class="p-2 rounded text-sm border">
+                        <option value="">All Methods</option>
+                        ${methodOptions}
+                    </select>
+                </div>
+                <div id="profile-logs-list" class="space-y-4">
+                    ${renderPageLogList(logs)}
+                </div>
+            `;
+            
+            // Re-attach listeners to the list items in the profile view
+            attachDetailListeners(document.getElementById('profile-logs-list'));
+            
+            const filter = () => {
+                const r = document.getElementById('profile-filter-rating').value;
+                const m = document.getElementById('profile-filter-method').value;
+                const fLogs = currentProfileViewLogs.filter(l => {
+                    if(r && l.rating !== parseInt(r)) return false; 
+                    if(m && l.brewMethod !== m) return false;
+                    return true;
+                });
+                const listContainer = document.getElementById('profile-logs-list');
+                listContainer.innerHTML = renderPageLogList(fLogs);
+                attachDetailListeners(listContainer); // Re-attach after filtering
+            };
+            document.getElementById('profile-filter-rating').addEventListener('change', filter);
+            document.getElementById('profile-filter-method').addEventListener('change', filter);
+        }
+        
+        // Expose click handler to window for inline calls
+        window.handleDetailClick = (element) => {
+            openProfilePage(element.dataset.type, element.dataset.value, element.dataset.uid);
+        };
+        
+        window.handleToggleFollow = (uid, name) => toggleFollow(uid, name);
+        
+        function renderPageLogList(logs) {
+            if(!logs.length) return '<p class="text-center text-gray-500 italic">No logs match filter.</p>';
+            return logs.map(l => renderLogCard(l, true)).join('');
+        }
+
+        // --- Global Search & History Filters ---
+
+        function handleGlobalSearch() {
+            const categoryField = document.getElementById('community-search-category').value;
+            const keyword = document.getElementById('community-search-keyword').value.toLowerCase();
+            const method = document.getElementById('community-search-brew-type').value;
+            const rating = document.getElementById('community-search-rating').value;
+            const city = document.getElementById('community-search-city').value.toLowerCase().trim();
+            const state = document.getElementById('community-search-state').value.toLowerCase().trim();
+            
+            const matchingLogs = cachedPublicData.filter(l => {
+                const fieldValue = l[categoryField] ? l[categoryField].toLowerCase() : '';
+                if (keyword && !fieldValue.includes(keyword)) return false;
+                if (method && l.brewMethod !== method) return false;
+                if (rating && l.rating !== parseInt(rating)) return false; 
+                
+                if (categoryField === 'roaster') {
+                    if (city && (!l.roasterCity || !l.roasterCity.toLowerCase().includes(city))) return false;
+                    if (state && (!l.roasterState || !l.roasterState.toLowerCase().includes(state))) return false;
+                } else if (categoryField === 'shopName') {
+                    if (city && (!l.shopCity || !l.shopCity.toLowerCase().includes(city))) return false;
+                    if (state && (!l.shopState || !l.shopState.toLowerCase().includes(state))) return false;
+                }
+                
+                return true;
+            });
+            
+            const uniqueEntities = new Set();
+            matchingLogs.forEach(log => {
+                const val = log[categoryField];
+                if(val && val !== 'Unknown' && val !== 'N/A') {
+                    uniqueEntities.add(val);
+                }
+            });
+            
+            renderEntityResults(Array.from(uniqueEntities), categoryField);
+        }
+        
+        function renderEntityResults(entities, fieldName) {
+            const container = document.getElementById('coffee-list-search');
+            if (entities.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-500 p-4">No matching results found.</p>';
+                return;
+            }
+
+            let type = 'coffee';
+            if (fieldName === 'roaster') type = 'roaster';
+            if (fieldName === 'shopName') type = 'shop';
+            if (fieldName === 'userName') type = 'user';
+            
+            const sorted = entities.sort();
+
+            container.innerHTML = sorted.map(value => {
+                const count = cachedPublicData.filter(l => l[fieldName] === value).length;
+                
+                let uidAttr = '';
+                if (type === 'user') {
+                    const sample = cachedPublicData.find(l => l.userName === value);
+                    if(sample) uidAttr = `data-uid="${sample.userId}"`;
+                }
+
+                return `
+                <div class="bg-white p-4 rounded-xl shadow-md border-l-4 border-coffee-dark mb-3 flex justify-between items-center cursor-pointer hover:bg-gray-50 transition entity-result-card" data-type="${type}" data-value="${value}" ${uidAttr}>
+                    <div>
+                        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">${type === 'shop' ? 'Coffee Shop' : type}</p>
+                        <h3 class="text-lg font-bold text-coffee-dark">${value}</h3>
+                    </div>
+                    <div class="text-right flex items-center">
+                        <span class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-bold mr-3">${count} Logs</span>
+                        <span class="text-accent-gold text-2xl">›</span>
+                    </div>
+                </div>`;
+            }).join('');
+
+            container.querySelectorAll('.entity-result-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    openProfilePage(card.dataset.type, card.dataset.value, card.dataset.uid);
+                });
+            });
+        }
+        
+        function applyHistoryFilters() {
+            const k = document.getElementById('history-filter-keyword').value.toLowerCase();
+            const m = document.getElementById('history-filter-method').value;
+            const r = document.getElementById('history-filter-rating').value;
+            
+            const filtered = allPrivateLogs.filter(l => {
+                if (m && l.brewMethod !== m) return false;
+                if (r && l.rating !== parseInt(r)) return false; // Exact match
+                if (k) {
+                    const combined = (l.coffeeName + l.roaster + l.shopName + (l.tastingNotes||'')).toLowerCase();
+                    if (!combined.includes(k)) return false;
+                }
+                return true;
+            });
+            renderCoffeeLogs(filtered, 'coffee-list-history', false);
+        }
+
+        function updateHeaderUI(active) {
+            const loginBtn = document.getElementById('login-button');
+            const menu = document.getElementById('user-profile-menu');
+            if (active) {
+                loginBtn.classList.add('hidden');
+                menu.classList.remove('hidden');
+                document.getElementById('user-name-display').textContent = currentUsername;
+            } else {
+                loginBtn.classList.remove('hidden');
+                menu.classList.add('hidden');
+            }
+        }
+        
+        function updateRateViewMode(mode) {
+            currentBrewMode = mode;
+            document.getElementById('toggle-home').classList.toggle('active', mode==='home');
+            document.getElementById('toggle-shop').classList.toggle('active', mode==='shop');
+            if(mode==='home'){
+                document.getElementById('home-brew-fields').classList.remove('hidden');
+                document.getElementById('shop-fields').classList.add('hidden');
+                document.getElementById('shopName').required = false;
+            } else {
+                document.getElementById('home-brew-fields').classList.add('hidden');
+                document.getElementById('shop-fields').classList.remove('hidden');
+                document.getElementById('shopName').required = true;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initFirebase();
+            updateRateViewMode('home');
+            
+            document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+            document.querySelectorAll('.back-btn').forEach(b => b.addEventListener('click', () => switchView('recent-view')));
+            
+            document.getElementById('login-button').addEventListener('click', () => {
+                document.getElementById('user-modal').classList.remove('hidden');
+                document.getElementById('profile-selection').classList.remove('hidden');
+                document.getElementById('profile-creation').classList.add('hidden');
+                
+                const list = document.getElementById('existing-users-list');
+                const store = getLocalUserStore();
+                list.innerHTML = '';
+                Object.entries(store).forEach(([id, name]) => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full text-left p-3 border rounded hover:bg-gray-50 mb-2 font-medium flex justify-between";
+                    btn.innerHTML = `<span>${name}</span> ${id===currentProfileId?'<span class="text-accent-gold">●</span>':''}`;
+                    btn.onclick = () => switchUserProfile(id, name);
+                    list.appendChild(btn);
+                });
+            });
+            
+            document.getElementById('create-new-profile-btn').addEventListener('click', () => {
+                document.getElementById('profile-selection').classList.add('hidden');
+                document.getElementById('profile-creation').classList.remove('hidden');
+            });
+            document.getElementById('cancel-creation-btn').addEventListener('click', () => {
+                document.getElementById('profile-selection').classList.remove('hidden');
+                document.getElementById('profile-creation').classList.add('hidden');
+            });
+            
+            document.getElementById('new-username-input').addEventListener('input', (e) => {
+                document.getElementById('save-new-profile-btn').disabled = !e.target.value.trim();
+            });
+            document.getElementById('save-new-profile-btn').addEventListener('click', saveNewProfile);
+            document.getElementById('close-user-modal').addEventListener('click', () => document.getElementById('user-modal').classList.add('hidden'));
+            
+            document.getElementById('coffee-log-form').addEventListener('submit', handleLogSubmission);
+            
+            document.getElementById('toggle-home').addEventListener('click', () => updateRateViewMode('home'));
+            document.getElementById('toggle-shop').addEventListener('click', () => updateRateViewMode('shop'));
+            
+            document.getElementById('header-rate-btn').addEventListener('click', () => switchView('rate-view'));
+            
+            document.getElementById('user-display-name').addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('dropdown-menu').classList.toggle('hidden'); });
+            document.addEventListener('click', () => document.getElementById('dropdown-menu').classList.add('hidden'));
+            document.getElementById('menu-switch-user-prompt').addEventListener('click', () => document.getElementById('login-button').click());
+            document.getElementById('menu-logout').addEventListener('click', () => {
+                currentProfileId = null;
+                currentUsername = null;
+                allPrivateLogs = [];
+                updateHeaderUI(false);
+                if(unsubscribePrivate) unsubscribePrivate();
+                if(unsubscribeFollowing) unsubscribeFollowing();
+                switchView('recent-view');
+                showMessage("Logged out", true);
+            });
+            
+            // Search Event Listeners
+            document.getElementById('community-search-btn').addEventListener('click', handleGlobalSearch);
+            // Community Search Category Change Listener
+            document.getElementById('community-search-category').addEventListener('change', (e) => {
+                const val = e.target.value;
+                const locDiv = document.getElementById('community-search-location');
+                if (val === 'roaster' || val === 'shopName') {
+                    locDiv.classList.remove('hidden');
+                } else {
+                    locDiv.classList.add('hidden');
+                    document.getElementById('community-search-city').value = '';
+                    document.getElementById('community-search-state').value = '';
+                }
+            });
+
+            // History Filters (Real-time)
+            ['history-filter-keyword', 'history-filter-method', 'history-filter-rating'].forEach(id => {
+                document.getElementById(id).addEventListener('input', applyHistoryFilters);
+                document.getElementById(id).addEventListener('change', applyHistoryFilters);
+            });
+        });
+        
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                if (window.location.protocol.startsWith('http')) {
+                    navigator.serviceWorker.register('./service-worker.js')
+                        .then(reg => console.log('SW registered', reg))
+                        .catch(err => console.log('SW registration failed', err));
+                }
+            });
+        }
+    </script>
+</body>
+</html>

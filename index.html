@@ -14,6 +14,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="manifest.json">
 
+    <!-- Load Configuration -->
+    <script src="config.js"></script>
+
     <style>
         :root {
             --coffee-dark: #4A2C2A;
@@ -88,7 +91,7 @@
                         <span id="user-name-display" class="font-semibold text-sm hidden md:inline">User</span>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
-                    <div id="dropdown-menu" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl py-1 z-50 hidden border border-gray-200">
+                    <div id="dropdown-menu" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl py-1 z-50 hidden border border-gray-200 z-50">
                         <div class="px-4 py-2 text-xs text-gray-500 border-b md:hidden" id="mobile-username-label">User</div>
                         <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" id="menu-profile-settings">Profile & Settings</a>
                         <div class="border-t my-1"></div>
@@ -237,6 +240,16 @@
                             <option value="1">1 Star</option>
                         </select>
                     </div>
+                    <!-- Sort Row -->
+                    <div>
+                         <label class="block text-xs font-bold text-gray-500 mb-1">Sort By</label>
+                         <select id="community-search-sort" class="w-full p-2 border rounded-md bg-gray-50 text-sm">
+                             <option value="date-desc">Newest Activity</option>
+                             <option value="date-asc">Oldest Activity</option>
+                             <option value="rating-desc">Highest Average Rating</option>
+                             <option value="rating-asc">Lowest Average Rating</option>
+                         </select>
+                    </div>
                     
                     <button id="community-search-btn" class="bg-coffee-dark text-white font-bold py-3 px-4 rounded-lg hover:bg-opacity-90 transition w-full shadow-md mt-2">
                         Search Community
@@ -273,6 +286,14 @@
                     <h2 class="text-2xl font-semibold text-coffee-dark">Following Feed</h2>
                     <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">Latest 20</span>
                 </div>
+                <!-- Toggle for Following Feed Type (RESTORED) -->
+                <div class="mb-4 flex justify-center">
+                    <select id="following-feed-type" class="p-2 border rounded-lg bg-white text-sm text-coffee-dark font-bold shadow-sm">
+                        <option value="user">Users I Follow</option>
+                        <option value="roaster">Roasters I Follow</option>
+                    </select>
+                </div>
+                
                 <div id="coffee-list-following" class="space-y-4">
                     <p id="loading-message-following" class="text-gray-500 text-center p-4">Sign in to see updates from users you follow.</p>
                 </div>
@@ -378,16 +399,26 @@
         
         setLogLevel('Debug');
         
-        const firebaseConfig = {
-  apiKey: "AIzaSyCRBlLjAPVk8rzex_HsjBA9PZOPOHqrM9g",
-  authDomain: "coffee-tracker-a5b28.firebaseapp.com",
-  projectId: "coffee-tracker-a5b28",
-  storageBucket: "coffee-tracker-a5b28.firebasestorage.app",
-  messagingSenderId: "87174311708",
-  appId: "1:87174311708:web:f5fa7171eae11f428454d9",
-  measurementId: "G-H6TZGWEEPR"
-};        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        const appId = 'default-coffee-app';
         
+        // INLINED FIREBASE CONFIG TO FIX "CONFIG NOT FOUND" ERROR
+        // Replaced check for config.js with direct check/fallback
+        let firebaseConfig = {};
+        if (typeof window.firebaseConfig !== 'undefined') {
+            firebaseConfig = window.firebaseConfig;
+        } else {
+            // Fallback in case config.js is missing or blocked
+             firebaseConfig = {
+              apiKey: "AIzaSyCRBlLjAPVk8rzex_HsjBA9PZOPOHqrM9g",
+              authDomain: "coffee-tracker-a5b28.firebaseapp.com",
+              projectId: "coffee-tracker-a5b28",
+              storageBucket: "coffee-tracker-a5b28.firebasestorage.app",
+              messagingSenderId: "87174311708",
+              appId: "1:87174311708:web:f5fa7171eae11f428454d9",
+              measurementId: "G-H6TZGWEEPR"
+            };const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        }
+
         let app, db, auth;
         let currentUserId = null; 
         let currentUsername = null;
@@ -398,6 +429,7 @@
         let cachedPublicData = [];
         let currentProfileViewLogs = [];
         let followedUserIds = new Set(); 
+        let followedRoasters = new Set(); 
         
         let unsubscribePrivate = null;
         let unsubscribePublic = null;
@@ -665,26 +697,52 @@
             
             unsubscribeFollowing = onSnapshot(collection(db, followingPath), (snapshot) => {
                 followedUserIds = new Set();
-                snapshot.forEach(doc => followedUserIds.add(doc.id));
+                followedRoasters = new Set();
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    if (data.type === 'roaster') {
+                        followedRoasters.add(doc.id);
+                    } else {
+                        followedUserIds.add(doc.id);
+                    }
+                });
                 renderFollowingFeed(); 
             });
         }
 
         function renderFollowingFeed() {
-            if (followedUserIds.size === 0) {
+            if (followedUserIds.size === 0 && followedRoasters.size === 0) {
                 document.getElementById('coffee-list-following').innerHTML = 
                     '<div class="text-center py-8 text-gray-500"><p class="mb-2">You aren\'t following anyone yet.</p><p class="text-sm">Visit user profiles in the community feed to follow them!</p></div>';
                 return;
             }
             
+            const type = document.getElementById('following-feed-type').value;
+            
+            let setFilter = followedUserIds;
+            if (type === 'roaster') setFilter = followedRoasters;
+            
+            if (setFilter.size === 0) {
+                 document.getElementById('coffee-list-following').innerHTML = 
+                    `<p class="text-center text-gray-500 py-8">You aren't following any ${type}s yet.</p>`;
+                 return;
+            }
+            
+            // Filter logs. 
+            // If filtering by User, check log.userId.
+            // If filtering by Roaster, check log.roaster
             const followingLogs = cachedPublicData
-                .filter(log => followedUserIds.has(log.userId))
+                .filter(log => {
+                    if (type === 'user') return setFilter.has(log.userId);
+                    if (type === 'roaster') return setFilter.has(log.roaster);
+                    return false;
+                })
                 .sort((a,b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0)) 
                 .slice(0, 20); 
             
             if (followingLogs.length === 0) {
                  document.getElementById('coffee-list-following').innerHTML = 
-                    '<p class="text-center text-gray-500 py-8">No recent activity from users you follow.</p>';
+                    '<p class="text-center text-gray-500 py-8">No recent activity found.</p>';
             } else {
                 renderCoffeeLogs(followingLogs, 'coffee-list-following', true);
             }
@@ -692,18 +750,25 @@
 
         // --- Core Logic ---
 
-        async function toggleFollow(targetUserId, targetUserName) {
+        async function toggleFollow(targetId, targetName, type = 'user') {
             if (!currentUserId || !db) { openAuthModal(); return; }
             
-            const followingRef = doc(db, `/artifacts/default-coffee-app/users/${currentUserId}/coffee_following`, targetUserId);
+            // Use the targetId as the doc ID for the following record
+            const followingRef = doc(db, `/artifacts/default-coffee-app/users/${currentUserId}/coffee_following`, targetId);
             
             try {
-                if (followedUserIds.has(targetUserId)) {
+                let isFollowing = (type === 'roaster' ? followedRoasters.has(targetId) : followedUserIds.has(targetId));
+                
+                if (isFollowing) {
                     await deleteDoc(followingRef);
-                    showMessage(`Unfollowed ${targetUserName}`, true);
+                    showMessage(`Unfollowed ${targetName}`, true);
                 } else {
-                    await setDoc(followingRef, { userName: targetUserName, timestamp: serverTimestamp() });
-                    showMessage(`Following ${targetUserName}`, true);
+                    await setDoc(followingRef, { 
+                        userName: targetName, 
+                        type: type, 
+                        timestamp: serverTimestamp() 
+                    });
+                    showMessage(`Following ${targetName}`, true);
                 }
             } catch (e) {
                 console.error("Error toggling follow:", e);
@@ -898,6 +963,14 @@
                         ${isFollowing ? 'Following' : 'Follow'}
                     </button>
                 `;
+            } else if (type === 'roaster') {
+                // For roasters, the ID is the name itself
+                const isFollowing = followedRoasters.has(value);
+                followBtnHtml = `
+                    <button id="profile-follow-btn" class="ml-4 px-4 py-2 rounded-lg text-sm font-bold transition ${isFollowing ? 'bg-gray-200 text-gray-700' : 'bg-coffee-dark text-white'}" onclick="window.handleToggleFollow('${value}', '${value}', 'roaster')">
+                        ${isFollowing ? 'Following' : 'Follow'}
+                    </button>
+                `;
             }
 
             const uniqueMethods = [...new Set(logs.map(l => l.brewMethod))].sort();
@@ -963,11 +1036,12 @@
             document.getElementById('profile-filter-method').addEventListener('change', filter);
         }
         
+        // Expose click handler to window for inline calls
         window.handleDetailClick = (element) => {
             openProfilePage(element.dataset.type, element.dataset.value, element.dataset.uid);
         };
         
-        window.handleToggleFollow = (uid, name) => toggleFollow(uid, name);
+        window.handleToggleFollow = (uid, name, type) => toggleFollow(uid, name, type);
         
         function renderPageLogList(logs) {
             if(!logs.length) return '<p class="text-center text-gray-500 italic">No logs match filter.</p>';
@@ -983,6 +1057,7 @@
             const rating = document.getElementById('community-search-rating').value;
             const city = document.getElementById('community-search-city').value.toLowerCase().trim();
             const state = document.getElementById('community-search-state').value.toLowerCase().trim();
+            const sortOrder = document.getElementById('community-search-sort').value;
             
             const matchingLogs = cachedPublicData.filter(l => {
                 const fieldValue = l[categoryField] ? l[categoryField].toLowerCase() : '';
@@ -1005,45 +1080,46 @@
             matchingLogs.forEach(log => {
                 const val = log[categoryField];
                 if(val && val !== 'Unknown' && val !== 'N/A') {
-                    uniqueEntities.add(val);
+                    if (!entitiesMap.has(val)) entitiesMap.set(val, { value: val, count: 0, totalRating: 0, maxTime: 0, uid: log.userId });
+                    const entry = entitiesMap.get(val);
+                    entry.count++;
+                    entry.totalRating += log.rating;
+                    const time = log.timestamp ? log.timestamp.seconds : 0;
+                    if (time > entry.maxTime) entry.maxTime = time;
                 }
             });
             
-            renderEntityResults(Array.from(uniqueEntities), categoryField);
+            let results = Array.from(entitiesMap.values());
+            results.sort((a, b) => {
+                const avgA = a.totalRating / a.count;
+                const avgB = b.totalRating / b.count;
+                switch (sortOrder) {
+                    case 'date-desc': return b.maxTime - a.maxTime;
+                    case 'date-asc': return a.maxTime - b.maxTime;
+                    case 'rating-desc': return avgB - avgA;
+                    case 'rating-asc': return avgA - avgB;
+                    default: return 0;
+                }
+            });
+            
+            renderEntityResults(results, categoryField);
         }
         
-        function renderEntityResults(entities, fieldName) {
+        function renderEntityResults(results, fieldName) {
             const container = document.getElementById('coffee-list-search');
-            if (entities.length === 0) {
-                container.innerHTML = '<p class="text-center text-gray-500 p-4">No matching results found.</p>';
-                return;
-            }
-
+            if (results.length === 0) { container.innerHTML = '<p class="text-center text-gray-500 p-4">No matching results found.</p>'; return; }
             let type = 'coffee';
             if (fieldName === 'roaster') type = 'roaster';
             if (fieldName === 'shopName') type = 'shop';
             if (fieldName === 'userName') type = 'user';
-            
-            const sorted = entities.sort();
 
-            container.innerHTML = sorted.map(value => {
-                const count = cachedPublicData.filter(l => l[fieldName] === value).length;
-                let uidAttr = '';
-                if (type === 'user') {
-                    const sample = cachedPublicData.find(l => l.userName === value);
-                    if(sample) uidAttr = `data-uid="${sample.userId}"`;
-                }
-
+            container.innerHTML = results.map(item => {
+                let uidAttr = (type === 'user' && item.uid) ? `data-uid="${item.uid}"` : '';
+                const avg = (item.totalRating / item.count).toFixed(1);
                 return `
-                <div class="bg-white p-4 rounded-xl shadow-md border-l-4 border-coffee-dark mb-3 flex justify-between items-center cursor-pointer hover:bg-gray-50 transition entity-result-card" data-type="${type}" data-value="${value}" ${uidAttr}>
-                    <div>
-                        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">${type === 'shop' ? 'Coffee Shop' : type}</p>
-                        <h3 class="text-lg font-bold text-coffee-dark">${value}</h3>
-                    </div>
-                    <div class="text-right flex items-center">
-                        <span class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-bold mr-3">${count} Logs</span>
-                        <span class="text-accent-gold text-2xl">›</span>
-                    </div>
+                <div class="bg-white p-4 rounded-xl shadow-md border-l-4 border-coffee-dark mb-3 flex justify-between items-center cursor-pointer hover:bg-gray-50 transition entity-result-card" data-type="${type}" data-value="${item.value}" ${uidAttr}>
+                    <div><p class="text-xs font-bold text-gray-400 uppercase tracking-wider">${type === 'shop' ? 'Coffee Shop' : type}</p><h3 class="text-lg font-bold text-coffee-dark">${item.value}</h3><p class="text-xs text-gray-500 mt-1">Avg: <span class="font-bold text-accent-gold">${avg}★</span></p></div>
+                    <div class="text-right flex items-center"><span class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-bold mr-3">${item.count} Logs</span><span class="text-accent-gold text-2xl">›</span></div>
                 </div>`;
             }).join('');
 
@@ -1058,10 +1134,9 @@
             const k = document.getElementById('history-filter-keyword').value.toLowerCase();
             const m = document.getElementById('history-filter-method').value;
             const r = document.getElementById('history-filter-rating').value;
-            
             const filtered = allPrivateLogs.filter(l => {
                 if (m && l.brewMethod !== m) return false;
-                if (r && l.rating !== parseInt(r)) return false; // Exact match
+                if (r && l.rating !== parseInt(r)) return false; 
                 if (k) {
                     const combined = (l.coffeeName + l.roaster + l.shopName + (l.tastingNotes||'')).toLowerCase();
                     if (!combined.includes(k)) return false;
@@ -1115,8 +1190,10 @@
             document.getElementById('btn-perform-signup').addEventListener('click', performSignup);
 
             document.getElementById('coffee-log-form').addEventListener('submit', handleLogSubmission);
+            
             document.getElementById('toggle-home').addEventListener('click', () => updateRateViewMode('home'));
             document.getElementById('toggle-shop').addEventListener('click', () => updateRateViewMode('shop'));
+            
             document.getElementById('header-rate-btn').addEventListener('click', () => switchView('rate-view'));
             
             document.getElementById('user-display-name').addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('dropdown-menu').classList.toggle('hidden'); });
@@ -1152,6 +1229,8 @@
                     document.getElementById('community-search-state').value = '';
                 }
             });
+            
+            document.getElementById('following-feed-type').addEventListener('change', renderFollowingFeed);
 
             // History Filters
             ['history-filter-keyword', 'history-filter-method', 'history-filter-rating'].forEach(id => {

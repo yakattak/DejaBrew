@@ -91,7 +91,6 @@
                     <div id="dropdown-menu" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl py-1 z-50 hidden border border-gray-200">
                         <div class="px-4 py-2 text-xs text-gray-500 border-b md:hidden" id="mobile-username-label">User</div>
                         <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" id="menu-profile-settings">Profile & Settings</a>
-                        <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" id="menu-switch-user-prompt">Switch User</a>
                         <div class="border-t my-1"></div>
                         <a href="#" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50" id="menu-logout">Log Out</a>
                     </div>
@@ -279,6 +278,47 @@
                 </div>
             </div>
             
+            <!-- Settings View -->
+            <div id="settings-view" class="view hidden">
+                <div class="view-header"><h2 class="text-2xl font-semibold text-coffee-dark">Profile & Settings</h2></div>
+                <div class="bg-white p-6 rounded-xl shadow-coffee space-y-6">
+                    <!-- Account Info -->
+                    <div>
+                        <h3 class="text-lg font-bold text-coffee-dark border-b pb-1 mb-3">Account Info</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Username</label>
+                                <input type="text" id="settings-username" class="mt-1 block w-full rounded-md border-gray-300 bg-gray-100 text-gray-500 p-2 border" disabled>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Email</label>
+                                <input type="email" id="settings-email" class="mt-1 block w-full rounded-md border-gray-300 bg-gray-100 text-gray-500 p-2 border" disabled>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bio -->
+                    <div>
+                        <h3 class="text-lg font-bold text-coffee-dark border-b pb-1 mb-3">Public Bio</h3>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tell the community about your coffee taste...</label>
+                        <textarea id="settings-bio" rows="3" class="block w-full rounded-md border-gray-300 shadow-sm p-2 border" placeholder="I love light roasts and pour overs..."></textarea>
+                        <button id="btn-save-bio" class="mt-2 bg-accent-gold text-coffee-dark font-bold py-2 px-4 rounded hover:bg-opacity-90">Save Bio</button>
+                    </div>
+
+                    <!-- Security -->
+                    <div>
+                        <h3 class="text-lg font-bold text-coffee-dark border-b pb-1 mb-3">Security</h3>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">New Password</label>
+                                <input type="password" id="settings-new-password" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                            </div>
+                            <button id="btn-change-password" class="bg-red-100 text-red-700 font-bold py-2 px-4 rounded hover:bg-red-200 border border-red-200">Update Password</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Profile View (Full Page) -->
             <div id="profile-view" class="view hidden">
                 <div class="mb-4"><button class="back-btn text-sm text-coffee-dark font-medium hover:text-accent-gold flex items-center">← Back to Feed</button></div>
@@ -287,35 +327,58 @@
         </div>
     </div>
     
-    <!-- User Modal -->
-    <div id="user-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden modal-backdrop">
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden modal-backdrop">
         <div class="bg-white p-6 md:p-8 rounded-xl shadow-2xl w-full max-w-md">
-            <h3 class="text-2xl font-bold mb-4 text-coffee-dark border-b pb-2">User Profiles</h3>
-            <div id="profile-selection">
-                <p class="mb-4 text-gray-700">Select a profile:</p>
-                <div id="existing-users-list" class="space-y-2 max-h-48 overflow-y-auto mb-4 border p-2 rounded-lg bg-gray-50"></div>
-                <button id="create-new-profile-btn" class="w-full bg-coffee-dark text-white py-3 rounded-lg font-semibold hover:bg-opacity-90">+ Create New Profile</button>
+            <!-- Header with Toggle -->
+            <div class="flex justify-center mb-6 border-b">
+                <button id="tab-login" class="px-6 py-2 font-bold text-coffee-dark border-b-2 border-coffee-dark focus:outline-none">Login</button>
+                <button id="tab-signup" class="px-6 py-2 font-medium text-gray-500 hover:text-coffee-dark focus:outline-none">Sign Up</button>
             </div>
-            <div id="profile-creation" class="hidden">
-                <p class="mb-4 text-gray-700">Enter username:</p>
-                <input type="text" id="new-username-input" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 mb-4 border" placeholder="Username">
-                <button id="save-new-profile-btn" class="w-full bg-accent-gold text-coffee-dark py-3 rounded-lg font-semibold hover:bg-opacity-90 transition disabled:opacity-50" disabled>Start Tracking</button>
-                <button id="cancel-creation-btn" class="w-full mt-2 text-gray-500 hover:text-gray-700 text-sm">Cancel</button>
+
+            <!-- Login Form -->
+            <div id="form-login" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" id="login-email" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="login-password" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" required>
+                </div>
+                <button id="btn-perform-login" class="w-full bg-coffee-dark text-white py-3 rounded-lg font-bold hover:bg-opacity-90 transition">Log In</button>
             </div>
-            <button id="close-user-modal" class="absolute top-3 right-3 text-gray-400 hover:text-gray-600">✕</button>
+
+            <!-- Sign Up Form -->
+            <div id="form-signup" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Username (Public Display Name)</label>
+                    <input type="text" id="signup-username" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" id="signup-email" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="signup-password" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" required>
+                </div>
+                <button id="btn-perform-signup" class="w-full bg-accent-gold text-coffee-dark py-3 rounded-lg font-bold hover:bg-opacity-90 transition">Create Account</button>
+            </div>
+            
+            <button id="close-auth-modal" class="absolute top-3 right-3 text-gray-400 hover:text-gray-600">✕</button>
         </div>
     </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, onAuthStateChanged, signOut, updatePassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, getDoc, deleteDoc, onSnapshot, collection, query, where, getDocs, orderBy, limit, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         
         setLogLevel('Debug');
         
-        // USER FIREBASE CONFIG
-      const firebaseConfig = {
+        const firebaseConfig = {
   apiKey: "AIzaSyCRBlLjAPVk8rzex_HsjBA9PZOPOHqrM9g",
   authDomain: "coffee-tracker-a5b28.firebaseapp.com",
   projectId: "coffee-tracker-a5b28",
@@ -324,11 +387,9 @@
   appId: "1:87174311708:web:f5fa7171eae11f428454d9",
   measurementId: "G-H6TZGWEEPR"
 };        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
-        let app, db, auth;
-        // Reintroduced appId to fix ReferenceError
-        const appId = 'default-coffee-app'; 
         
-        let currentProfileId = null; 
+        let app, db, auth;
+        let currentUserId = null; 
         let currentUsername = null;
         let currentBrewMode = 'home'; 
         
@@ -344,7 +405,6 @@
 
         const COFFEE_LOGS_COLLECTION = 'coffee_logs';
         const PUBLIC_COLLECTION_PATH = `/artifacts/default-coffee-app/public/data/${COFFEE_LOGS_COLLECTION}`;
-        const userSettingsKey = 'coffeeApp_userSettings';
 
         // Helper functions
         function showMessage(message, isSuccess) {
@@ -356,12 +416,6 @@
             setTimeout(() => { box.style.opacity = '0'; setTimeout(() => box.classList.add('hidden'), 300); }, 3000);
         }
 
-        function getLocalUserStore() {
-            try { return JSON.parse(localStorage.getItem(userSettingsKey) || '{}'); } catch(e){ return {}; }
-        }
-        function saveLocalUserStore(store) {
-            localStorage.setItem(userSettingsKey, JSON.stringify(store));
-        }
         function renderStars(rating) {
             return '<span class="text-accent-gold">★</span>'.repeat(rating) + '<span class="text-gray-300">★</span>'.repeat(5 - rating);
         }
@@ -373,84 +427,178 @@
                 db = getFirestore(app);
                 auth = getAuth(app);
             }
+            // Listen for Auth Changes
             onAuthStateChanged(auth, (user) => {
-                if (!user) {
-                    signInAnonymously(auth).catch(e => console.error("Auth failed", e));
+                if (user && !user.isAnonymous) {
+                    // Logged in with Email/Pass
+                    currentUserId = user.uid;
+                    currentUsername = user.displayName || user.email;
+                    updateHeaderUI(true);
+                    setupPrivateListener();
+                    loadFollowedUsers();
                 } else {
-                    setupPublicListener(); // Start listening to public feed immediately
+                    // Not logged in (or Anon - treating as logged out for "account" features)
+                    currentUserId = null;
+                    currentUsername = null;
                     updateHeaderUI(false);
+                    if (unsubscribePrivate) unsubscribePrivate();
+                    if (unsubscribeFollowing) unsubscribeFollowing();
+                    allPrivateLogs = [];
+                    // Still listen to public feed
                 }
+                // Public listener runs regardless of login state
+                setupPublicListener();
             });
         }
 
-        // --- Core Logic ---
+        // --- Auth Logic ---
 
-        function saveNewProfile() {
-            const username = document.getElementById('new-username-input').value.trim();
-            if (!username) return;
-            const userStore = getLocalUserStore();
-            if (Object.values(userStore).includes(username)) { showMessage("Name taken", false); return; }
-            
-            const newProfileId = crypto.randomUUID();
-            userStore[newProfileId] = username;
-            saveLocalUserStore(userStore);
-            
-            switchUserProfile(newProfileId, username);
+        function openAuthModal() {
+            document.getElementById('auth-modal').classList.remove('hidden');
+            showLoginTab();
         }
 
-        function switchUserProfile(profileId, username) {
-            currentProfileId = profileId;
-            currentUsername = username;
-            updateHeaderUI(true);
-            document.getElementById('user-modal').classList.add('hidden');
-            loadFollowedUsers(); // Load following list for this profile
-            setupPrivateListener(); 
-            showMessage(`Switched to ${username}`, true);
-            
-            if(document.getElementById('rate-view').classList.contains('hidden') === false) {
-                // stay
-            } else {
+        function showLoginTab() {
+            document.getElementById('form-login').classList.remove('hidden');
+            document.getElementById('form-signup').classList.add('hidden');
+            document.getElementById('tab-login').classList.add('border-b-2', 'border-coffee-dark', 'font-bold');
+            document.getElementById('tab-login').classList.remove('text-gray-500');
+            document.getElementById('tab-signup').classList.remove('border-b-2', 'border-coffee-dark', 'font-bold');
+            document.getElementById('tab-signup').classList.add('text-gray-500');
+        }
+
+        function showSignupTab() {
+            document.getElementById('form-login').classList.add('hidden');
+            document.getElementById('form-signup').classList.remove('hidden');
+            document.getElementById('tab-signup').classList.add('border-b-2', 'border-coffee-dark', 'font-bold');
+            document.getElementById('tab-signup').classList.remove('text-gray-500');
+            document.getElementById('tab-login').classList.remove('border-b-2', 'border-coffee-dark', 'font-bold');
+            document.getElementById('tab-login').classList.add('text-gray-500');
+        }
+
+        async function performLogin() {
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-password').value;
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+                document.getElementById('auth-modal').classList.add('hidden');
+                showMessage("Welcome back!", true);
                 switchView('recent-view');
+            } catch (e) {
+                console.error(e);
+                showMessage("Login failed: " + e.message, false);
             }
         }
-        
-        // Load "Following" list from Firestore
-        function loadFollowedUsers() {
-            if (!db || !currentProfileId) return;
-            const followingPath = `/artifacts/${appId}/users/${currentProfileId}/coffee_following`;
-            
-            if (unsubscribeFollowing) unsubscribeFollowing();
-            
-            unsubscribeFollowing = onSnapshot(collection(db, followingPath), (snapshot) => {
-                followedUserIds = new Set();
-                snapshot.forEach(doc => {
-                    followedUserIds.add(doc.id);
-                });
-                renderFollowingFeed(); 
-            });
-        }
-        
-        async function toggleFollow(targetUserId, targetUserName) {
-            if (!currentProfileId || !db) return;
-            
-            const followingRef = doc(db, `/artifacts/${appId}/users/${currentProfileId}/coffee_following`, targetUserId);
+
+        async function performSignup() {
+            const email = document.getElementById('signup-email').value;
+            const pass = document.getElementById('signup-password').value;
+            const username = document.getElementById('signup-username').value;
+            if(!username) { showMessage("Username required", false); return; }
             
             try {
-                if (followedUserIds.has(targetUserId)) {
-                    await deleteDoc(followingRef);
-                    showMessage(`Unfollowed ${targetUserName}`, true);
-                } else {
-                    await setDoc(followingRef, { userName: targetUserName, timestamp: serverTimestamp() });
-                    showMessage(`Following ${targetUserName}`, true);
-                }
+                const result = await createUserWithEmailAndPassword(auth, email, pass);
+                await updateProfile(result.user, { displayName: username });
+                // Force refresh of local user state
+                currentUserId = result.user.uid;
+                currentUsername = username;
+                updateHeaderUI(true);
+                
+                document.getElementById('auth-modal').classList.add('hidden');
+                showMessage("Account created!", true);
+                switchView('rate-view');
             } catch (e) {
-                console.error("Error toggling follow:", e);
-                showMessage("Error updating follow status", false);
+                console.error(e);
+                showMessage("Signup failed: " + e.message, false);
             }
         }
 
-        // Separate Listeners for Clarity
+        async function handleLogout() {
+            try {
+                await signOut(auth);
+                showMessage("Logged out successfully.", true);
+                switchView('recent-view');
+            } catch (e) {
+                console.error(e);
+            }
+        }
         
+        // --- Settings & Bio Logic ---
+        
+        async function loadSettingsView() {
+            if (!auth.currentUser) return;
+            
+            document.getElementById('settings-username').value = currentUsername;
+            document.getElementById('settings-email').value = auth.currentUser.email || 'Anonymous';
+            
+            const bioRef = doc(db, `/artifacts/${appId}/public/data/user_profiles/${auth.currentUser.uid}`);
+            try {
+                const docSnap = await getDoc(bioRef);
+                if (docSnap.exists()) {
+                    document.getElementById('settings-bio').value = docSnap.data().bio || '';
+                } else {
+                     document.getElementById('settings-bio').value = '';
+                }
+            } catch (e) {
+                console.error("Error loading bio", e);
+            }
+        }
+
+        async function saveBio() {
+            const bioText = document.getElementById('settings-bio').value.trim();
+            const bioRef = doc(db, `/artifacts/${appId}/public/data/user_profiles/${auth.currentUser.uid}`);
+            
+            try {
+                await setDoc(bioRef, { 
+                    bio: bioText, 
+                    username: currentUsername, 
+                    updatedAt: serverTimestamp() 
+                }, { merge: true });
+                showMessage("Bio updated successfully!", true);
+            } catch (e) {
+                console.error("Error saving bio", e);
+                showMessage("Failed to save bio.", false);
+            }
+        }
+
+        async function changePassword() {
+            const newPass = document.getElementById('settings-new-password').value;
+            if (newPass.length < 6) {
+                showMessage("Password must be at least 6 characters.", false);
+                return;
+            }
+            
+            try {
+                await updatePassword(auth.currentUser, newPass);
+                showMessage("Password updated!", true);
+                document.getElementById('settings-new-password').value = '';
+            } catch (e) {
+                console.error(e);
+                if (e.code === 'auth/requires-recent-login') {
+                    showMessage("Security check: Please logout and login again to change password.", false);
+                } else {
+                    showMessage("Error: " + e.message, false);
+                }
+            }
+        }
+
+        async function fetchAndDisplayBio(uid) {
+            try {
+                const bioRef = doc(db, `/artifacts/${appId}/public/data/user_profiles/${uid}`);
+                const docSnap = await getDoc(bioRef);
+                const el = document.getElementById('profile-bio-display');
+                if (el && docSnap.exists() && docSnap.data().bio) {
+                    el.textContent = `"${docSnap.data().bio}"`;
+                    el.classList.remove('hidden');
+                } else if (el) {
+                    el.classList.add('hidden');
+                }
+            } catch (e) { console.error(e); }
+        }
+
+
+        // --- Data Listeners ---
+
         function setupPublicListener() {
             if (!db) return;
             if (unsubscribePublic) unsubscribePublic();
@@ -496,10 +644,10 @@
         }
 
         function setupPrivateListener() {
-            if (!db || !currentProfileId) return;
+            if (!db || !currentUserId) return;
             if (unsubscribePrivate) unsubscribePrivate();
 
-            const privatePath = `/artifacts/${appId}/users/${currentProfileId}/${COFFEE_LOGS_COLLECTION}`;
+            const privatePath = `/artifacts/default-coffee-app/users/${currentUserId}/${COFFEE_LOGS_COLLECTION}`;
             const privateQuery = query(collection(db, privatePath), orderBy("timestamp", "desc"));
             
             unsubscribePrivate = onSnapshot(privateQuery, (snapshot) => {
@@ -510,6 +658,18 @@
             });
         }
         
+        function loadFollowedUsers() {
+            if (!db || !currentUserId) return;
+            const followingPath = `/artifacts/default-coffee-app/users/${currentUserId}/coffee_following`;
+            if (unsubscribeFollowing) unsubscribeFollowing();
+            
+            unsubscribeFollowing = onSnapshot(collection(db, followingPath), (snapshot) => {
+                followedUserIds = new Set();
+                snapshot.forEach(doc => followedUserIds.add(doc.id));
+                renderFollowingFeed(); 
+            });
+        }
+
         function renderFollowingFeed() {
             if (followedUserIds.size === 0) {
                 document.getElementById('coffee-list-following').innerHTML = 
@@ -529,6 +689,27 @@
                 renderCoffeeLogs(followingLogs, 'coffee-list-following', true);
             }
         }
+
+        // --- Core Logic ---
+
+        async function toggleFollow(targetUserId, targetUserName) {
+            if (!currentUserId || !db) { openAuthModal(); return; }
+            
+            const followingRef = doc(db, `/artifacts/default-coffee-app/users/${currentUserId}/coffee_following`, targetUserId);
+            
+            try {
+                if (followedUserIds.has(targetUserId)) {
+                    await deleteDoc(followingRef);
+                    showMessage(`Unfollowed ${targetUserName}`, true);
+                } else {
+                    await setDoc(followingRef, { userName: targetUserName, timestamp: serverTimestamp() });
+                    showMessage(`Following ${targetUserName}`, true);
+                }
+            } catch (e) {
+                console.error("Error toggling follow:", e);
+                showMessage("Error updating follow status", false);
+            }
+        }
         
         function updateDatalist(id, set) {
             const el = document.getElementById(id);
@@ -541,11 +722,9 @@
             });
         }
 
-        // --- Logging Logic ---
-
         async function handleLogSubmission(e) {
             e.preventDefault();
-            if (!currentProfileId) { showMessage("Please sign in first.", false); return; }
+            if (!currentUserId) { showMessage("Please sign in first.", false); openAuthModal(); return; }
 
             try {
                 const form = document.getElementById('coffee-log-form');
@@ -556,7 +735,7 @@
                     rating: parseInt(document.querySelector('input[name="rating"]:checked').value),
                     tastingNotes: document.getElementById('tastingNotes').value.trim(),
                     userName: currentUsername,
-                    userId: currentProfileId, 
+                    userId: currentUserId, 
                     timestamp: serverTimestamp(),
                     locationType: currentBrewMode
                 };
@@ -576,7 +755,7 @@
                     data.shopState = document.getElementById('shopState').value.trim();
                 }
 
-                await addDoc(collection(db, `/artifacts/${appId}/users/${currentProfileId}/${COFFEE_LOGS_COLLECTION}`), data);
+                await addDoc(collection(db, `/artifacts/default-coffee-app/users/${currentUserId}/${COFFEE_LOGS_COLLECTION}`), data);
                 await addDoc(collection(db, PUBLIC_COLLECTION_PATH), data);
 
                 showMessage("Log saved!", true);
@@ -585,7 +764,7 @@
                 switchView('recent-view');
             } catch (err) {
                 console.error(err);
-                showMessage("Error saving log. Check permissions.", false);
+                showMessage("Error saving log: " + err.message, false);
             }
         }
 
@@ -599,12 +778,12 @@
                 else btn.classList.remove('active');
             });
             if (viewId === 'search-view') {
-                // Reset community search results when switching to tab
                 document.getElementById('coffee-list-search').innerHTML = '<p class="text-gray-500 text-center p-4">Enter criteria above to search the community database.</p>';
             }
             if (viewId === 'following-view') {
-                if (!currentProfileId) {
-                    document.getElementById('coffee-list-following').innerHTML = '<p class="text-center text-red-500 p-4">Please login to see following feed.</p>';
+                if (!currentUserId) {
+                    document.getElementById('coffee-list-following').innerHTML = '<p class="text-center text-red-500 p-4 cursor-pointer hover:underline" id="login-link-follow">Please login to see following feed.</p>';
+                    document.getElementById('login-link-follow').onclick = openAuthModal;
                 } else {
                     renderFollowingFeed();
                 }
@@ -668,17 +847,9 @@
             const container = document.getElementById(containerId);
             if(!logs.length) { container.innerHTML = '<p class="text-center text-gray-500 p-4">No logs found.</p>'; return; }
             container.innerHTML = logs.map(l => renderLogCard(l, isPublic)).join('');
-            container.querySelectorAll('.clickable-detail').forEach(el => {
-                el.addEventListener('click', (e) => { 
-                    e.stopPropagation(); 
-                    // Add listener to dynamically created items
-                    // We pass e.target directly to helper
-                    window.handleDetailClick(e.target);
-                });
-            });
+            attachDetailListeners(container);
         }
         
-        // Helper function for attaching listeners
         function attachDetailListeners(container) {
             container.querySelectorAll('.clickable-detail').forEach(el => {
                 el.addEventListener('click', (e) => {
@@ -720,7 +891,7 @@
             }
             
             let followBtnHtml = '';
-            if (type === 'user' && targetUid && targetUid !== currentProfileId) {
+            if (type === 'user' && targetUid && targetUid !== currentUserId) {
                 const isFollowing = followedUserIds.has(targetUid);
                 followBtnHtml = `
                     <button id="profile-follow-btn" class="ml-4 px-4 py-2 rounded-lg text-sm font-bold transition ${isFollowing ? 'bg-gray-200 text-gray-700' : 'bg-coffee-dark text-white'}" onclick="window.handleToggleFollow('${targetUid}', '${value}')">
@@ -741,6 +912,7 @@
                                 <h2 class="text-3xl font-bold text-coffee-dark">${value}</h2>
                                 ${followBtnHtml}
                             </div>
+                            <div id="profile-bio-display" class="mb-4 text-gray-600 italic text-sm mt-2 hidden"></div>
                             ${headerLoc}
                         </div>
                         <div class="text-right">
@@ -768,7 +940,11 @@
                 </div>
             `;
             
-            // Re-attach listeners to the list items in the profile view
+            // Fetch and inject bio if it's a user profile
+            if (type === 'user' && targetUid) {
+                fetchAndDisplayBio(targetUid);
+            }
+            
             attachDetailListeners(document.getElementById('profile-logs-list'));
             
             const filter = () => {
@@ -781,13 +957,12 @@
                 });
                 const listContainer = document.getElementById('profile-logs-list');
                 listContainer.innerHTML = renderPageLogList(fLogs);
-                attachDetailListeners(listContainer); // Re-attach after filtering
+                attachDetailListeners(listContainer); 
             };
             document.getElementById('profile-filter-rating').addEventListener('change', filter);
             document.getElementById('profile-filter-method').addEventListener('change', filter);
         }
         
-        // Expose click handler to window for inline calls
         window.handleDetailClick = (element) => {
             openProfilePage(element.dataset.type, element.dataset.value, element.dataset.uid);
         };
@@ -853,7 +1028,6 @@
 
             container.innerHTML = sorted.map(value => {
                 const count = cachedPublicData.filter(l => l[fieldName] === value).length;
-                
                 let uidAttr = '';
                 if (type === 'user') {
                     const sample = cachedPublicData.find(l => l.userName === value);
@@ -932,62 +1106,41 @@
             document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
             document.querySelectorAll('.back-btn').forEach(b => b.addEventListener('click', () => switchView('recent-view')));
             
-            document.getElementById('login-button').addEventListener('click', () => {
-                document.getElementById('user-modal').classList.remove('hidden');
-                document.getElementById('profile-selection').classList.remove('hidden');
-                document.getElementById('profile-creation').classList.add('hidden');
-                
-                const list = document.getElementById('existing-users-list');
-                const store = getLocalUserStore();
-                list.innerHTML = '';
-                Object.entries(store).forEach(([id, name]) => {
-                    const btn = document.createElement('button');
-                    btn.className = "w-full text-left p-3 border rounded hover:bg-gray-50 mb-2 font-medium flex justify-between";
-                    btn.innerHTML = `<span>${name}</span> ${id===currentProfileId?'<span class="text-accent-gold">●</span>':''}`;
-                    btn.onclick = () => switchUserProfile(id, name);
-                    list.appendChild(btn);
-                });
-            });
+            document.getElementById('login-button').addEventListener('click', openAuthModal);
+            document.getElementById('tab-login').addEventListener('click', showLoginTab);
+            document.getElementById('tab-signup').addEventListener('click', showSignupTab);
+            document.getElementById('close-auth-modal').addEventListener('click', () => document.getElementById('auth-modal').classList.add('hidden'));
             
-            document.getElementById('create-new-profile-btn').addEventListener('click', () => {
-                document.getElementById('profile-selection').classList.add('hidden');
-                document.getElementById('profile-creation').classList.remove('hidden');
-            });
-            document.getElementById('cancel-creation-btn').addEventListener('click', () => {
-                document.getElementById('profile-selection').classList.remove('hidden');
-                document.getElementById('profile-creation').classList.add('hidden');
-            });
-            
-            document.getElementById('new-username-input').addEventListener('input', (e) => {
-                document.getElementById('save-new-profile-btn').disabled = !e.target.value.trim();
-            });
-            document.getElementById('save-new-profile-btn').addEventListener('click', saveNewProfile);
-            document.getElementById('close-user-modal').addEventListener('click', () => document.getElementById('user-modal').classList.add('hidden'));
-            
+            document.getElementById('btn-perform-login').addEventListener('click', performLogin);
+            document.getElementById('btn-perform-signup').addEventListener('click', performSignup);
+
             document.getElementById('coffee-log-form').addEventListener('submit', handleLogSubmission);
-            
             document.getElementById('toggle-home').addEventListener('click', () => updateRateViewMode('home'));
             document.getElementById('toggle-shop').addEventListener('click', () => updateRateViewMode('shop'));
-            
             document.getElementById('header-rate-btn').addEventListener('click', () => switchView('rate-view'));
             
             document.getElementById('user-display-name').addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('dropdown-menu').classList.toggle('hidden'); });
             document.addEventListener('click', () => document.getElementById('dropdown-menu').classList.add('hidden'));
-            document.getElementById('menu-switch-user-prompt').addEventListener('click', () => document.getElementById('login-button').click());
-            document.getElementById('menu-logout').addEventListener('click', () => {
-                currentProfileId = null;
-                currentUsername = null;
-                allPrivateLogs = [];
-                updateHeaderUI(false);
-                if(unsubscribePrivate) unsubscribePrivate();
-                if(unsubscribeFollowing) unsubscribeFollowing();
-                switchView('recent-view');
-                showMessage("Logged out", true);
+            
+            // MENU CLICK HANDLER - SETTINGS
+            document.getElementById('menu-profile-settings').addEventListener('click', () => {
+                document.getElementById('dropdown-menu').classList.add('hidden');
+                loadSettingsView();
+                switchView('settings-view');
             });
+
+            document.getElementById('menu-switch-user-prompt').addEventListener('click', () => { document.getElementById('dropdown-menu').classList.add('hidden'); openAuthModal(); });
+            document.getElementById('menu-logout').addEventListener('click', () => {
+                document.getElementById('dropdown-menu').classList.add('hidden');
+                handleLogout();
+            });
+            
+            // SETTINGS ACTIONS
+            document.getElementById('btn-save-bio').addEventListener('click', saveBio);
+            document.getElementById('btn-change-password').addEventListener('click', changePassword);
             
             // Search Event Listeners
             document.getElementById('community-search-btn').addEventListener('click', handleGlobalSearch);
-            // Community Search Category Change Listener
             document.getElementById('community-search-category').addEventListener('change', (e) => {
                 const val = e.target.value;
                 const locDiv = document.getElementById('community-search-location');
@@ -1000,7 +1153,7 @@
                 }
             });
 
-            // History Filters (Real-time)
+            // History Filters
             ['history-filter-keyword', 'history-filter-method', 'history-filter-rating'].forEach(id => {
                 document.getElementById(id).addEventListener('input', applyHistoryFilters);
                 document.getElementById(id).addEventListener('change', applyHistoryFilters);
